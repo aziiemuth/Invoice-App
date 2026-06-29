@@ -1,0 +1,66 @@
+invoice-website/
+│
+├── app.py
+├── config.py
+├── requirements.txt
+├── README.md
+│
+├── instance/
+│   └── invoice.db
+│
+├── app/
+│   │
+│   ├── __init__.py
+│   │
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── invoice_routes.py
+│   │   └── pdf_routes.py
+│   │
+│   ├── controllers/
+│   │   ├── __init__.py
+│   │   ├── invoice_controller.py
+│   │   └── pdf_controller.py
+│   │
+│   ├── models/
+│   │   ├── __init__.py
+│   │   └── invoice_model.py
+│   │
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── pdf_generator.py
+│   │
+│   ├── templates/
+│   │   ├── layouts/
+│   │   │   └── base.html
+│   │   │
+│   │   ├── invoice/
+│   │   │   ├── create.html
+│   │   │   ├── preview.html
+│   │   │   └── pdf_template.html
+│   │   │
+│   │   └── components/
+│   │       ├── navbar.html
+│   │       └── footer.html
+│   │
+│   ├── static/
+│   │   ├── css/
+│   │   │   └── invoice.css
+│   │   │
+│   │   ├── js/
+│   │   │   └── invoice.js
+│   │   │
+│   │   ├── images/
+│   │   │   └── logo.png
+│   │   │
+│   │   └── vendor/
+│   │       ├── bootstrap/
+│   │       └── fontawesome/
+│   │
+│   └── utils/
+│       └── helpers.py
+│
+├── pdf_output/
+│   └── invoice_001.pdf
+│
+└── migrations/

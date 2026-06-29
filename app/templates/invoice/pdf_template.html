@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+        
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            line-height: 1.5;
+            color: #374151; /* gray-700 */
+        }
+
+        .container {
+            width: 100%;
+            max-width: 190mm;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            width: 100%;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f3f4f6; /* gray-100 */
+        }
+
+        .header table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .company-name {
+            font-family: 'Great Vibes', cursive;
+            font-size: 32pt;
+            font-weight: 400;
+            color: #111827; /* gray-900 */
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+        }
+
+        .company-details {
+            font-size: 9pt;
+            color: #6b7280; /* gray-500 */
+            line-height: 1.6;
+        }
+
+        .invoice-title {
+            font-size: 24pt;
+            font-weight: 700;
+            color: #111827;
+            text-align: right;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .invoice-number {
+            font-size: 12pt;
+            font-weight: 600;
+            color: #4b5563;
+            text-align: right;
+            margin-bottom: 10px;
+        }
+
+        .invoice-date {
+            font-size: 9pt;
+            color: #6b7280;
+            text-align: right;
+            margin-bottom: 4px;
+        }
+
+        /* Client Section */
+        .client-section {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .client-section table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .client-box {
+            width: 48%;
+            vertical-align: top;
+        }
+
+        .status-box {
+            width: 48%;
+            vertical-align: top;
+            background: #f9fafb;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .section-title {
+            font-size: 9pt;
+            font-weight: 600;
+            color: #9ca3af; /* gray-400 */
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .client-name {
+            font-size: 12pt;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 6px;
+        }
+
+        .client-details {
+            font-size: 9.5pt;
+            color: #4b5563;
+            line-height: 1.6;
+        }
+
+        /* Items Table */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .items-table thead {
+            background: #2563eb;
+            color: white;
+        }
+
+        .items-table th {
+            padding: 8px 6px;
+            text-align: left;
+            font-size: 9pt;
+            font-weight: 600;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .items-table td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #f3f4f6; /* gray-100 */
+            font-size: 9.5pt;
+            color: #111827;
+        }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+
+        /* Summary */
+        .summary-section {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .summary-section table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .summary-table td {
+            padding: 6px 10px;
+            font-size: 9.5pt;
+            color: #4b5563;
+        }
+
+        .summary-table .total-row td {
+            background: #2563eb;
+            color: white;
+            font-weight: 700;
+            font-size: 13pt;
+            padding: 10px 10px;
+        }
+
+        /* Payment Info */
+        .payment-info {
+            margin-bottom: 20px;
+        }
+
+        .payment-info h3 {
+            font-size: 11pt;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 10px;
+        }
+
+        .payment-info table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .payment-info td {
+            font-size: 9.5pt;
+            line-height: 1.6;
+            color: #4b5563;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #e5e7eb;
+            text-align: center;
+            font-size: 8.5pt;
+            color: #9ca3af;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 9pt;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-Paid { background: #dcfce7; color: #166534; }
+        .status-Pending { background: #fef9c3; color: #854d0e; }
+        .status-Partial { background: #dbeafe; color: #1e40af; }
+        .status-Overdue { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <table>
+                <tr>
+                    <td style="width: 60%; vertical-align: top;">
+                        <div class="company-name">{{ company_name }}</div>
+                        <div class="company-details">
+                            {{ company_address }}<br>
+                            Tel: {{ company_phone }}<br>
+                            Email: {{ company_email }}<br>
+                            Web: {{ company_website }}
+                        </div>
+                    </td>
+                    <td style="width: 40%; vertical-align: top;">
+                        <div class="invoice-title">INVOICE</div>
+                        <div class="invoice-number">{{ invoice.invoice_number }}</div>
+                        {% if invoice.business_category %}
+                        <div style="font-size: 9pt; color: #6b7280; text-align: right; margin-bottom: 4px;">
+                            <strong>Kategori:</strong> 
+                            {% if invoice.business_category == 'website_it' %}
+                                Jasa Website &amp; IT
+                            {% elif invoice.business_category == 'it_maintenance' %}
+                                IT Maintenance
+                            {% else %}
+                                {{ invoice.business_category }}
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        <div class="invoice-date">
+                            Tanggal: {{ invoice.invoice_date.strftime('%d %B %Y') }}
+                        </div>
+                        {% if invoice.due_date %}
+                        <div class="invoice-date">
+                            Jatuh Tempo: {{ invoice.due_date.strftime('%d %B %Y') }}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Client Information -->
+        <div class="client-section">
+            <table>
+                <tr>
+                    <td class="client-box">
+                        <div class="section-title">TAGIHAN KEPADA:</div>
+                        <div class="client-name">{{ invoice.client_name }}</div>
+                        <div class="client-details">
+                            {% if invoice.client_address %}{{ invoice.client_address }}<br>{% endif %}
+                            {% if invoice.client_phone %}Tel: {{ invoice.client_phone }}<br>{% endif %}
+                            {% if invoice.client_email %}Email: {{ invoice.client_email }}{% endif %}
+                        </div>
+                    </td>
+                    <td style="width: 4%;"></td>
+                    <td class="status-box">
+                        <div class="section-title">STATUS PEMBAYARAN:</div>
+                        <span class="status-badge status-{{ invoice.payment_status }}">{{ invoice.payment_status }}</span>
+                        {% if invoice.payment_method %}
+                        <div style="margin-top: 8px; font-size: 9pt;">
+                            <strong>Metode:</strong> {{ invoice.payment_method }}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Invoice Items -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">#</th>
+                    <th style="width: 50%;">Deskripsi Layanan</th>
+                    <th style="width: 10%;" class="text-center">Qty</th>
+                    <th style="width: 17%;" class="text-right">Harga Satuan</th>
+                    <th style="width: 18%;" class="text-right">Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in invoice.items %}
+                <tr>
+                    <td class="text-center">{{ loop.index }}</td>
+                    <td>{{ item.description }}</td>
+                    <td class="text-center">{{ item.quantity }}</td>
+                    <td class="text-right">Rp {{ "{:,.0f}".format(item.unit_price) }}</td>
+                    <td class="text-right"><strong>Rp {{ "{:,.0f}".format(item.amount) }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Summary -->
+        <div class="summary-section">
+            <table>
+                <tr>
+                    <td style="width: 55%; vertical-align: top;">
+                        {% if invoice.payment_notes %}
+                        <div class="section-title">CATATAN:</div>
+                        <p style="font-size: 9pt; color: #666;">{{ invoice.payment_notes }}</p>
+                        {% endif %}
+                    </td>
+                    <td style="width: 45%; vertical-align: top;">
+                        <table class="summary-table">
+                            <tr>
+                                <td class="text-right"><strong>Subtotal:</strong></td>
+                                <td class="text-right">Rp {{ "{:,.0f}".format(invoice.subtotal) }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-right"><strong>Pajak ({{ invoice.tax_rate }}%):</strong></td>
+                                <td class="text-right">Rp {{ "{:,.0f}".format(invoice.tax_amount) }}</td>
+                            </tr>
+                            {% if invoice.discount_amount > 0 %}
+                            <tr>
+                                <td class="text-right"><strong>Diskon:</strong></td>
+                                <td class="text-right" style="color: #dc3545;">- Rp {{ "{:,.0f}".format(invoice.discount_amount) }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr class="total-row">
+                                <td class="text-right">TOTAL:</td>
+                                <td class="text-right">Rp {{ "{:,.0f}".format(invoice.total_amount) }}</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Payment Information -->
+        <div class="payment-info">
+            <h3 style="color: #2563eb; margin-bottom: 15px; font-size: 16px;">
+                Informasi Pembayaran:
+            </h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <!-- Bank Transfer -->
+                    <td style="width: 48%; vertical-align: top; background: #f9fafb; border: 1px solid #e5e7eb; border-top: 4px solid #2563eb; border-radius: 8px; padding: 12px;">
+                        <h4 style="margin: 0 0 8px 0; font-size: 10pt; color: #111827;">
+                            Transfer Bank
+                        </h4>
+                        <p style="margin: 0 0 5px 0;">
+                            <strong style="color:#111827">Bank:</strong> {{ company_info.payment_bank_name }}
+                        </p>
+                        <p style="margin: 0 0 5px 0;">
+                            <strong style="color:#111827">No. Rekening:</strong> {{ company_info.payment_bank_account }}
+                        </p>
+                        <p style="margin: 0 0 5px 0;">
+                            <strong style="color:#111827">Atas Nama:</strong> {{ company_info.payment_bank_owner }}
+                        </p>
+                    </td>
+                    
+                    <td style="width: 4%;"></td>
+                    
+                    <!-- E-Wallet -->
+                    <td style="width: 48%; vertical-align: top; background: #f9fafb; border: 1px solid #e5e7eb; border-top: 4px solid #10b981; border-radius: 8px; padding: 12px;">
+                        <h4 style="margin: 0 0 8px 0; font-size: 10pt; color: #111827;">
+                            E-Wallet
+                        </h4>
+                        <p style="margin: 0 0 5px 0;">
+                            <strong style="color:#111827">Platform:</strong> {{ company_info.payment_ewallet_name }}
+                        </p>
+                        <p style="margin: 0 0 5px 0;">
+                            <strong style="color:#111827">No. HP:</strong> {{ company_info.payment_ewallet_number }}
+                        </p>
+                        <p style="margin: 0 0 5px 0;">
+                            <strong style="color:#111827">Atas Nama:</strong> {{ company_info.payment_ewallet_owner }}
+                        </p>
+                        <p style="margin: 15px 0 0 0; font-size: 8.5pt; color: #9ca3af; font-style: italic;">
+                            * Mohon sertakan nomor invoice pada keterangan transfer.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Invoice ini dibuat secara otomatis dan sah tanpa tanda tangan.</p>
+            <p>Terima kasih atas kepercayaan Anda menggunakan layanan kami.</p>
+        </div>
+    </div>
+</body>
+</html>

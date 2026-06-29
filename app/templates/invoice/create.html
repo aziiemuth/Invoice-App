@@ -1,0 +1,273 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Buat Invoice{% endblock %}
+
+{% block content %}
+<div class="page-shell fade-in">
+    <header class="page-header">
+        <div>
+            <p class="page-eyebrow">Invoice</p>
+            <h1 class="page-title">Buat invoice baru</h1>
+            <p class="page-description">Lengkapi informasi klien, layanan, dan pembayaran. Ringkasan nilai akan diperbarui otomatis.</p>
+        </div>
+    </header>
+
+    <form id="invoiceForm" class="invoice-editor-grid" novalidate>
+        <div class="surface-card invoice-form-card">
+            <section class="section-block" aria-labelledby="categoryHeading">
+                <div class="section-header">
+                    <i class="fas fa-briefcase" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="categoryHeading">Kategori invoice</h2>
+                        <p>Pilih kategori untuk memuat daftar layanan awal.</p>
+                    </div>
+                </div>
+                <label class="form-label" for="business_category">Kategori layanan</label>
+                <select class="form-select" id="business_category" name="business_category" required>
+                    <option value="">Pilih kategori</option>
+                    <option value="website_it">Jasa Website &amp; IT</option>
+                    <option value="it_maintenance">IT Maintenance</option>
+                </select>
+                <span class="form-hint">Daftar item dapat disesuaikan kembali setelah kategori dipilih.</span>
+            </section>
+
+            <section class="section-block" aria-labelledby="detailHeading">
+                <div class="section-header">
+                    <i class="fas fa-calendar-days" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="detailHeading">Detail invoice</h2>
+                        <p>Tentukan tanggal penerbitan dan batas pembayaran.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="invoice_date">Tanggal invoice</label>
+                        <input type="date" class="form-control" id="invoice_date" name="invoice_date" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="due_date">Tanggal jatuh tempo <span class="text-muted fw-normal">(Opsional)</span></label>
+                        <input type="date" class="form-control" id="due_date" name="due_date">
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-block" aria-labelledby="clientHeading">
+                <div class="section-header">
+                    <i class="fas fa-building" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="clientHeading">Informasi klien</h2>
+                        <p>Data ini akan ditampilkan pada dokumen invoice.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="client_name">Nama klien atau perusahaan</label>
+                        <input type="text" class="form-control" id="client_name" name="client_name"
+                               placeholder="PT Contoh Perusahaan" autocomplete="organization" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="client_email">Email</label>
+                        <input type="email" class="form-control" id="client_email" name="client_email"
+                               placeholder="klien@perusahaan.com" autocomplete="email" spellcheck="false">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="client_phone">Telepon</label>
+                        <input type="tel" class="form-control tabular-nums" id="client_phone" name="client_phone"
+                               placeholder="+62 812 3456 7890" autocomplete="tel">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="client_address">Alamat</label>
+                        <textarea class="form-control" id="client_address" name="client_address"
+                                  rows="3" placeholder="Alamat lengkap klien" autocomplete="street-address"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-block" aria-labelledby="itemsHeading">
+                <div class="section-header">
+                    <i class="fas fa-list-check" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="itemsHeading">Item layanan</h2>
+                        <p>Tambahkan layanan, kuantitas, dan harga satuan.</p>
+                    </div>
+                </div>
+                <div id="itemsContainer" aria-live="polite"></div>
+                <button type="button" class="btn btn-outline-primary" id="addItemBtn">
+                    <i class="fas fa-plus" aria-hidden="true"></i>
+                    Tambah item
+                </button>
+            </section>
+
+            <section class="section-block" aria-labelledby="calculationHeading">
+                <div class="section-header">
+                    <i class="fas fa-calculator" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="calculationHeading">Perhitungan</h2>
+                        <p>Atur tarif pajak dan diskon bila diperlukan.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="tax_rate">Pajak (%)</label>
+                        <input type="number" class="form-control" id="tax_rate" name="tax_rate"
+                               value="0" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="discount_amount">Diskon (Rp)</label>
+                        <input type="number" class="form-control tabular-nums" id="discount_amount" name="discount_amount"
+                               value="0" step="1000" min="0">
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-block" aria-labelledby="paymentHeading">
+                <div class="section-header">
+                    <i class="fas fa-credit-card" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="paymentHeading">Informasi pembayaran</h2>
+                        <p>Catat status, metode, dan instruksi tambahan.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="payment_status">Status pembayaran</label>
+                        <select class="form-select" id="payment_status" name="payment_status">
+                            <option value="Pending" selected>Pending</option>
+                            <option value="Paid">Lunas</option>
+                            <option value="Partial">Sebagian</option>
+                            <option value="Overdue">Terlambat</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="payment_method">Metode pembayaran</label>
+                        <select class="form-select" id="payment_method" name="payment_method">
+                            <option value="">Pilih metode</option>
+                            <option value="Transfer Bank">Transfer Bank</option>
+                            <option value="Cash">Tunai</option>
+                            <option value="E-Wallet">E-Wallet</option>
+                            <option value="Kartu Kredit">Kartu Kredit</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="payment_notes">Catatan pembayaran</label>
+                        <textarea class="form-control" id="payment_notes" name="payment_notes"
+                                  rows="3" placeholder="Tambahkan instruksi atau catatan pembayaran"></textarea>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="editor-aside" aria-label="Ringkasan invoice">
+            <div class="surface-card preview-panel">
+                <div class="preview-panel-header">
+                    <h2>Ringkasan invoice</h2>
+                    <span class="preview-status">Pratinjau</span>
+                </div>
+                <div class="mini-invoice">
+                    <div class="mini-invoice-top">
+                        <span class="mini-brand">Transaction Manager</span>
+                        <span class="mini-invoice-label">INVOICE</span>
+                    </div>
+                    <div class="mini-invoice-client">
+                        <span class="mini-label">Ditagihkan kepada</span>
+                        <span class="mini-value" id="previewClientName">Nama klien</span>
+                        <span class="form-hint" id="previewInvoiceDate">Tanggal belum dipilih</span>
+                    </div>
+                    <div class="mini-lines" aria-hidden="true">
+                        <span class="mini-line"></span>
+                        <span class="mini-line"></span>
+                        <span class="mini-line"></span>
+                    </div>
+                    <div class="invoice-summary" aria-live="polite">
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <strong class="tabular-nums" id="displaySubtotal">Rp 0</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Pajak</span>
+                            <strong class="tabular-nums" id="displayTax">Rp 0</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Diskon</span>
+                            <strong class="tabular-nums text-danger" id="displayDiscount">- Rp 0</strong>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total</span>
+                            <strong class="tabular-nums" id="displayTotal">Rp 0</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="editor-actions">
+                    <button type="button" class="btn btn-outline-secondary" onclick="window.location.reload()">
+                        Reset
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        Simpan &amp; preview
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </form>
+</div>
+
+<template id="itemTemplate">
+    <div class="item-card">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-5">
+                    <label class="form-label">Deskripsi item</label>
+                    <input type="text" class="form-control item-description"
+                           placeholder="Contoh: Website Development" required>
+                </div>
+                <div class="col-5 col-md-2">
+                    <label class="form-label">Kuantitas</label>
+                    <input type="number" class="form-control item-quantity tabular-nums"
+                           value="1" min="1" required>
+                </div>
+                <div class="col-7 col-md-3">
+                    <label class="form-label">Harga satuan</label>
+                    <input type="number" class="form-control item-price tabular-nums"
+                           placeholder="0" min="0" required>
+                </div>
+                <div class="col-12 col-md-2 text-md-end">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-item-btn" aria-label="Hapus item">
+                        <i class="fas fa-trash" aria-hidden="true"></i>
+                        Hapus
+                    </button>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+                <span class="text-muted small">Jumlah</span>
+                <span class="item-amount">Rp 0</span>
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const invoiceDate = document.getElementById('invoice_date');
+    const clientName = document.getElementById('client_name');
+    const previewDate = document.getElementById('previewInvoiceDate');
+    const previewClient = document.getElementById('previewClientName');
+
+    if (invoiceDate && !invoiceDate.value) {
+        invoiceDate.value = new Date().toISOString().split('T')[0];
+    }
+
+    function updateMiniPreview() {
+        previewClient.textContent = clientName.value.trim() || 'Nama klien';
+        previewDate.textContent = invoiceDate.value
+            ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date(invoiceDate.value + 'T00:00:00'))
+            : 'Tanggal belum dipilih';
+    }
+
+    clientName.addEventListener('input', updateMiniPreview);
+    invoiceDate.addEventListener('change', updateMiniPreview);
+    updateMiniPreview();
+});
+</script>
+{% endblock %}

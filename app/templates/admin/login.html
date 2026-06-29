@@ -1,0 +1,49 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Login Admin{% endblock %}
+
+{% block content %}
+<div class="auth-page fade-in">
+    <section class="surface-card auth-card" aria-labelledby="loginHeading">
+        <header class="auth-header">
+            <span class="brand-mark" aria-hidden="true"><i class="fas fa-lock"></i></span>
+            <h1 id="loginHeading">Login admin</h1>
+            <p>Masuk untuk mengelola invoice dan data transaksi.</p>
+        </header>
+        <div class="auth-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('admin.login') }}">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" name="username"
+                           placeholder="Masukkan username" autocomplete="username" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" name="password"
+                           placeholder="Masukkan password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    Masuk
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <a href="{{ url_for('invoice.create_form') }}" class="auth-footer-link">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                Kembali ke halaman invoice
+            </a>
+        </div>
+    </section>
+</div>
+{% endblock %}

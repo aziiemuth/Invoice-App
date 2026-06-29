@@ -1,0 +1,177 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="page-shell fade-in">
+    <div class="preview-actions no-print">
+        <a href="{{ url_for('invoice.create_form') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            Kembali
+        </a>
+        <div class="preview-actions-group">
+            <button type="button" onclick="window.print()" class="btn btn-outline-primary">
+                <i class="fas fa-print" aria-hidden="true"></i>
+                Cetak
+            </button>
+            <a href="{{ url_for('pdf.generate', invoice_id=invoice.id) }}" class="btn btn-primary" target="_blank" rel="noopener">
+                <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                Unduh PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="invoice-paper-wrap">
+        <article class="invoice-container" id="invoicePreview" aria-label="Preview invoice {{ invoice.invoice_number }}">
+            <header class="invoice-brand-row">
+                <div class="invoice-brand-block">
+                    <span class="invoice-brand-mark" aria-hidden="true"><i class="fas fa-receipt"></i></span>
+                    <div>
+                        <h1 class="company-name">{{ company_name }}</h1>
+                        <p class="company-info">
+                            {{ company_address }}<br>
+                            {{ company_phone }} &middot; {{ company_email }}<br>
+                            {{ company_website }}
+                        </p>
+                    </div>
+                </div>
+                <div class="invoice-heading-block">
+                    <p class="invoice-title">INVOICE</p>
+                    <span class="invoice-number-label">Nomor invoice</span>
+                    <span class="invoice-number-value">{{ invoice.invoice_number }}</span>
+                </div>
+            </header>
+
+            <section class="invoice-detail-grid">
+                <div>
+                    <h2 class="invoice-detail-title">Ditagihkan kepada</h2>
+                    <p class="invoice-client-name">{{ invoice.client_name }}</p>
+                    <p class="invoice-client-lines">
+                        {% if invoice.client_address %}{{ invoice.client_address }}<br>{% endif %}
+                        {% if invoice.client_phone %}{{ invoice.client_phone }}<br>{% endif %}
+                        {% if invoice.client_email %}{{ invoice.client_email }}{% endif %}
+                    </p>
+                </div>
+                <div>
+                    <h2 class="invoice-detail-title">Detail dokumen</h2>
+                    <div class="invoice-meta-list">
+                        <div class="invoice-meta-row">
+                            <span>Tanggal</span>
+                            <strong>{{ invoice.invoice_date.strftime('%d %B %Y') }}</strong>
+                        </div>
+                        {% if invoice.due_date %}
+                        <div class="invoice-meta-row">
+                            <span>Jatuh tempo</span>
+                            <strong>{{ invoice.due_date.strftime('%d %B %Y') }}</strong>
+                        </div>
+                        {% endif %}
+                        {% if invoice.business_category %}
+                        <div class="invoice-meta-row">
+                            <span>Kategori</span>
+                            <strong>
+                                {% if invoice.business_category == 'website_it' %}
+                                    Jasa Website &amp; IT
+                                {% elif invoice.business_category == 'it_maintenance' %}
+                                    IT Maintenance
+                                {% else %}
+                                    {{ invoice.business_category }}
+                                {% endif %}
+                            </strong>
+                        </div>
+                        {% endif %}
+                        <div class="invoice-meta-row">
+                            <span>Status</span>
+                            <span class="status-badge {% if invoice.payment_status == 'Paid' %}status-paid{% elif invoice.payment_status == 'Pending' %}status-pending{% elif invoice.payment_status == 'Partial' %}status-partial{% else %}status-overdue{% endif %}">
+                                {% if invoice.payment_status == 'Paid' %}Lunas{% elif invoice.payment_status == 'Partial' %}Sebagian{% elif invoice.payment_status == 'Overdue' %}Terlambat{% else %}{{ invoice.payment_status }}{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="table-responsive">
+                <table class="table invoice-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width: 6%;" class="text-center">No.</th>
+                            <th scope="col" style="width: 46%;">Deskripsi layanan</th>
+                            <th scope="col" style="width: 10%;" class="text-center">Qty</th>
+                            <th scope="col" style="width: 19%;" class="text-end">Harga satuan</th>
+                            <th scope="col" style="width: 19%;" class="text-end">Jumlah</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in invoice.items %}
+                        <tr>
+                            <td class="text-center tabular-nums">{{ loop.index }}</td>
+                            <td>{{ item.description }}</td>
+                            <td class="text-center tabular-nums">{{ item.quantity }}</td>
+                            <td class="text-end tabular-nums">Rp {{ "{:,.0f}".format(item.unit_price) }}</td>
+                            <td class="text-end fw-semibold tabular-nums">Rp {{ "{:,.0f}".format(item.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <section class="financial-layout">
+                <div>
+                    {% if invoice.payment_notes %}
+                    <div class="invoice-note">
+                        <h3>Catatan</h3>
+                        <p>{{ invoice.payment_notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                <table class="table financial-summary">
+                    <tbody>
+                        <tr>
+                            <td>Subtotal</td>
+                            <td class="text-end">Rp {{ "{:,.0f}".format(invoice.subtotal) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Pajak ({{ invoice.tax_rate }}%)</td>
+                            <td class="text-end">Rp {{ "{:,.0f}".format(invoice.tax_amount) }}</td>
+                        </tr>
+                        {% if invoice.discount_amount > 0 %}
+                        <tr>
+                            <td>Diskon</td>
+                            <td class="text-end text-danger">- Rp {{ "{:,.0f}".format(invoice.discount_amount) }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>Total</td>
+                            <td class="text-end">Rp {{ "{:,.0f}".format(invoice.total_amount) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="payment-information">
+                <h3>Informasi pembayaran</h3>
+                <div class="payment-grid">
+                    <div class="payment-method-card">
+                        <h4>Transfer bank</h4>
+                        <p>{{ payment_bank_name }}</p>
+                        <p>No. rekening: <strong>{{ payment_bank_account }}</strong></p>
+                        <p>Atas nama: <strong>{{ payment_bank_owner }}</strong></p>
+                    </div>
+                    <div class="payment-method-card">
+                        <h4>E-Wallet</h4>
+                        <p>{{ payment_ewallet_name }}</p>
+                        <p>No. telepon: <strong>{{ payment_ewallet_number }}</strong></p>
+                        <p>Atas nama: <strong>{{ payment_ewallet_owner }}</strong></p>
+                    </div>
+                </div>
+                {% if invoice.payment_method %}
+                <p class="company-info mt-3">Metode yang dipilih: <strong>{{ invoice.payment_method }}</strong>. Sertakan nomor invoice pada keterangan pembayaran.</p>
+                {% endif %}
+            </section>
+
+            <footer class="invoice-footer">
+                Invoice ini dibuat secara otomatis dan sah tanpa tanda tangan. Terima kasih atas kepercayaan Anda.
+            </footer>
+        </article>
+    </div>
+</div>
+{% endblock %}

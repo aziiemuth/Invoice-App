@@ -1,0 +1,16 @@
+<footer class="footer">
+    <div class="container app-container footer-inner">
+        <p class="footer-brand">
+            <span class="brand-mark brand-mark-sm" aria-hidden="true"><i class="fas fa-receipt"></i></span>
+            <span>Transaction Manager</span>
+        </p>
+        <p class="footer-copy">&copy; <span id="currentYear"></span> Athiief Dev</p>
+    </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const year = document.getElementById('currentYear');
+    if (year) year.textContent = new Date().getFullYear();
+});
+</script>

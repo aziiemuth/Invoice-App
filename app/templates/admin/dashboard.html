@@ -1,0 +1,517 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Dashboard Admin{% endblock %}
+
+{% block content %}
+<style>
+/* Skeleton Loading Effect */
+.skeleton-row td {
+    position: relative;
+    overflow: hidden;
+    vertical-align: middle;
+    padding: 1rem 1.25rem !important; /* Match real table padding */
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+}
+.skeleton-box {
+    height: 18px;
+    background-color: var(--border-color, #e2e8f0);
+    border-radius: 4px;
+    animation: skeleton-pulse 1.5s infinite ease-in-out;
+}
+@keyframes skeleton-pulse {
+    0% { opacity: 0.5; }
+    50% { opacity: 1; }
+    100% { opacity: 0.5; }
+}
+/* Smooth table transition */
+.table-responsive {
+    transition: opacity 0.25s ease-in-out;
+}
+</style>
+<div class="admin-dashboard">
+    <div class="page-shell">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="dashboard-layout">
+            <aside class="surface-card dashboard-sidebar" aria-label="Navigasi dashboard">
+                <p class="sidebar-label">Workspace</p>
+                <nav class="sidebar-nav">
+                    <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link active" aria-current="page">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('invoice.create_form') }}" class="sidebar-link">
+                        <i class="fas fa-file-circle-plus" aria-hidden="true"></i>
+                        Buat invoice
+                    </a>
+                    <a href="#invoiceTable" class="sidebar-link">
+                        <i class="fas fa-table-list" aria-hidden="true"></i>
+                        Daftar invoice
+                    </a>
+                    <a href="{{ url_for('admin.settings') }}" class="sidebar-link">
+                        <i class="fas fa-cog" aria-hidden="true"></i>
+                        Pengaturan
+                    </a>
+                </nav>
+                <div class="sidebar-account">
+                    <div class="sidebar-user">
+                        <strong>{{ session.admin_username }}</strong>
+                        <span>Administrator</span>
+                    </div>
+                    <a href="{{ url_for('admin.logout') }}" class="sidebar-link">
+                        <i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                        Keluar
+                    </a>
+                </div>
+            </aside>
+
+            <main class="dashboard-main">
+                <header class="dashboard-header">
+                    <div>
+                        <p class="page-eyebrow">Overview</p>
+                        <h1 class="page-title">Dashboard admin</h1>
+                        <p class="page-description">Pantau nilai transaksi dan kelola seluruh invoice dari satu tempat.</p>
+                    </div>
+                    <div class="dashboard-actions">
+                        <button type="button" class="btn btn-outline-danger" id="resetAllDataBtn">
+                            <i class="fas fa-trash" aria-hidden="true"></i>
+                            Reset data
+                        </button>
+                        <a href="{{ url_for('invoice.create_form') }}" class="btn btn-primary">
+                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            Buat invoice
+                        </a>
+                    </div>
+                </header>
+
+                <section class="stat-grid" aria-label="Ringkasan invoice">
+                    <article class="stat-card stat-card-primary">
+                        <div class="stat-card-body">
+                            <span class="stat-icon-wrapper" aria-hidden="true"><i class="fas fa-file-invoice"></i></span>
+                            <div class="stat-content">
+                                <div class="stat-label">Total invoice</div>
+                                <div class="stat-value tabular-nums">{{ total_invoices }}</div>
+                                <div class="stat-trend">Semua dokumen</div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="stat-card stat-card-success">
+                        <div class="stat-card-body">
+                            <span class="stat-icon-wrapper" aria-hidden="true"><i class="fas fa-wallet"></i></span>
+                            <div class="stat-content">
+                                <div class="stat-label">Total pendapatan</div>
+                                <div class="stat-value tabular-nums">Rp {{ "{:,.0f}".format(total_revenue) }}</div>
+                                <div class="stat-trend">Invoice lunas</div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="stat-card stat-card-info">
+                        <div class="stat-card-body">
+                            <span class="stat-icon-wrapper" aria-hidden="true"><i class="fas fa-check"></i></span>
+                            <div class="stat-content">
+                                <div class="stat-label">Invoice lunas</div>
+                                <div class="stat-value tabular-nums">{{ paid_count }}</div>
+                                <div class="stat-trend">Pembayaran selesai</div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="stat-card stat-card-warning">
+                        <div class="stat-card-body">
+                            <span class="stat-icon-wrapper" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                            <div class="stat-content">
+                                <div class="stat-label">Invoice pending</div>
+                                <div class="stat-value tabular-nums">{{ pending_count }}</div>
+                                <div class="stat-trend">Menunggu pembayaran</div>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="transaction-log-card" id="invoiceTable">
+                    <div class="card-header-custom">
+                        <div>
+                            <h2>Daftar invoice</h2>
+                            <p>Cari, filter, dan kelola dokumen transaksi.</p>
+                        </div>
+                    </div>
+
+                    <div class="card-body-custom">
+                        <form method="GET" class="filter-section mb-3" aria-label="Filter invoice">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-12 col-lg-8">
+                                    <label class="visually-hidden" for="invoiceSearch">Cari invoice</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="fas fa-search" aria-hidden="true"></i></span>
+                                        <input type="search" class="form-control" id="invoiceSearch" name="search"
+                                               value="{{ search_query }}" placeholder="Cari klien atau nomor invoice">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-lg-4">
+                                    <label class="visually-hidden" for="statusFilter">Status pembayaran</label>
+                                    <select class="form-select" id="statusFilter" name="status">
+                                        <option value="">Semua status</option>
+                                        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                                        <option value="Paid" {% if status_filter == 'Paid' %}selected{% endif %}>Lunas</option>
+                                        <option value="Partial" {% if status_filter == 'Partial' %}selected{% endif %}>Sebagian</option>
+                                        <option value="Overdue" {% if status_filter == 'Overdue' %}selected{% endif %}>Terlambat</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="table-responsive">
+                            <table class="table table-custom">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" style="width: 5%;">No.</th>
+                                        <th scope="col" style="width: 17%;">Invoice</th>
+                                        <th scope="col" style="width: 25%;">Klien</th>
+                                        <th scope="col" style="width: 13%;">Tanggal</th>
+                                        <th scope="col" style="width: 16%;" class="text-end">Total</th>
+                                        <th scope="col" style="width: 12%;" class="text-center">Status</th>
+                                        <th scope="col" style="width: 12%;" class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if invoices %}
+                                        {% for invoice in invoices %}
+                                        <tr>
+                                            <td><span class="row-number">{{ loop.index }}</span></td>
+                                            <td><span class="invoice-number">{{ invoice.invoice_number }}</span></td>
+                                            <td>
+                                                <div class="client-name">{{ invoice.client_name }}</div>
+                                                {% if invoice.client_email %}<div class="client-email">{{ invoice.client_email }}</div>{% endif %}
+                                            </td>
+                                            <td><span class="date-badge">{{ invoice.invoice_date.strftime('%d/%m/%Y') }}</span></td>
+                                            <td class="text-end text-nowrap"><span class="amount-display">Rp {{ "{:,.0f}".format(invoice.total_amount) }}</span></td>
+                                            <td class="text-center">
+                                                {% if invoice.payment_status == 'Paid' %}
+                                                    <span class="status-badge status-paid">Lunas</span>
+                                                {% elif invoice.payment_status == 'Pending' %}
+                                                    <span class="status-badge status-pending">Pending</span>
+                                                {% elif invoice.payment_status == 'Partial' %}
+                                                    <span class="status-badge status-partial">Sebagian</span>
+                                                {% else %}
+                                                    <span class="status-badge status-overdue">{{ invoice.payment_status }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="action-buttons">
+                                                    <a href="{{ url_for('invoice.preview', invoice_id=invoice.id) }}"
+                                                       class="action-btn" title="Lihat detail" aria-label="Lihat {{ invoice.invoice_number }}">
+                                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                                    </a>
+                                                    <a href="{{ url_for('pdf.generate', invoice_id=invoice.id) }}"
+                                                       class="action-btn" title="Unduh PDF" aria-label="Unduh PDF {{ invoice.invoice_number }}" target="_blank" rel="noopener">
+                                                        <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                                                    </a>
+                                                    <button type="button" class="action-btn action-btn-delete delete-btn"
+                                                            data-invoice-id="{{ invoice.id }}"
+                                                            data-invoice-number="{{ invoice.invoice_number }}"
+                                                            title="Hapus" aria-label="Hapus {{ invoice.invoice_number }}">
+                                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="7">
+                                                <div class="empty-state text-center">
+                                                    <i class="fas fa-file-lines" aria-hidden="true"></i>
+                                                    <h3>Belum ada invoice</h3>
+                                                    <p>Buat invoice pertama untuk mulai mencatat transaksi.</p>
+                                                    <a href="{{ url_for('invoice.create_form') }}" class="btn btn-primary btn-sm">Buat invoice</a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {% if invoices %}
+                        <div class="table-footer">
+                            <div class="result-count">
+                                Menampilkan <strong>{{ pagination.per_page * (pagination.page - 1) + 1 }}</strong>&ndash;<strong>{{ [pagination.per_page * pagination.page, pagination.total]|min }}</strong>
+                                dari <strong>{{ pagination.total }}</strong> invoice
+                            </div>
+                            {% if pagination.pages > 1 %}
+                            <nav aria-label="Paginasi invoice">
+                                <ul class="pagination mb-0">
+                                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                                        <a class="page-link" aria-label="Halaman sebelumnya" href="{% if pagination.has_prev %}{{ url_for('admin.dashboard', page=pagination.prev_num, status=status_filter, search=search_query) }}{% else %}#{% endif %}">
+                                            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                                        </a>
+                                    </li>
+                                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                        {% if page_num %}
+                                            <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                                                <a class="page-link" href="{{ url_for('admin.dashboard', page=page_num, status=status_filter, search=search_query) }}">{{ page_num }}</a>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                                        {% endif %}
+                                    {% endfor %}
+                                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                                        <a class="page-link" aria-label="Halaman berikutnya" href="{% if pagination.has_next %}{{ url_for('admin.dashboard', page=pagination.next_num, status=status_filter, search=search_query) }}{% else %}#{% endif %}">
+                                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Event delegation untuk tombol hapus (agar tetap bekerja setelah tabel diupdate secara real-time)
+    document.addEventListener('click', function (e) {
+        const deleteBtn = e.target.closest('.delete-btn');
+        if (deleteBtn) {
+            const invoiceId = deleteBtn.getAttribute('data-invoice-id');
+            const invoiceNumber = deleteBtn.getAttribute('data-invoice-number');
+
+            Swal.fire({
+                title: 'Hapus invoice?',
+                html: `Invoice <strong>${invoiceNumber}</strong> akan dihapus permanen.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                focusCancel: true
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = `/admin/delete/${invoiceId}`;
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+    });
+
+    const resetAllBtn = document.getElementById('resetAllDataBtn');
+    if (resetAllBtn) {
+        resetAllBtn.addEventListener('click', function () {
+            Swal.fire({
+                title: 'Reset seluruh data?',
+                html: '<p>Semua invoice dan item akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.</p>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Lanjutkan',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                focusCancel: true
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Konfirmasi reset data',
+                    html: '<p>Ketik <strong class="text-danger">DELETE ALL</strong> untuk melanjutkan.</p><input type="text" id="confirmText" class="form-control" placeholder="DELETE ALL">',
+                    icon: 'error',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Hapus semua data',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                    focusCancel: true,
+                    preConfirm: function () {
+                        const confirmText = document.getElementById('confirmText').value;
+                        if (confirmText !== 'DELETE ALL') {
+                            Swal.showValidationMessage('Ketik "DELETE ALL" dengan tepat.');
+                            return false;
+                        }
+                        return true;
+                    }
+                }).then(function (confirmation) {
+                    if (!confirmation.isConfirmed) return;
+
+                    Swal.fire({
+                        title: 'Menghapus data',
+                        html: 'Mohon tunggu sebentar.',
+                        allowOutsideClick: false,
+                        didOpen: function () { Swal.showLoading(); }
+                    });
+
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/admin/reset-all-data';
+                    document.body.appendChild(form);
+                    form.submit();
+                });
+            });
+        });
+    }
+
+    document.querySelectorAll('.alert-success').forEach(function (alert) {
+        setTimeout(function () {
+            bootstrap.Alert.getOrCreateInstance(alert).close();
+        }, 3000);
+    });
+
+    // --- REALTIME AJAX FILTER & PAGINATION ---
+    const searchInput = document.getElementById('invoiceSearch');
+    const statusSelect = document.getElementById('statusFilter');
+    const filterForm = searchInput.closest('form');
+    let debounceTimer;
+
+    function performFilter(pageUrl = null) {
+        let url = pageUrl;
+        if (!url) {
+            const params = new URLSearchParams();
+            if (searchInput.value.trim()) {
+                params.set('search', searchInput.value.trim());
+            }
+            if (statusSelect.value) {
+                params.set('status', statusSelect.value);
+            }
+            url = `${window.location.pathname}?${params.toString()}`;
+        }
+
+        const tableContainer = document.querySelector('.table-responsive');
+        const tbody = document.querySelector('.table-responsive tbody');
+        
+        if (tableContainer) {
+            tableContainer.style.opacity = '0.5';
+        }
+        
+        // Small delay to allow opacity transition before swapping to skeleton
+        setTimeout(() => {
+            if (tbody) {
+                tbody.innerHTML = Array(5).fill(`
+                    <tr class="skeleton-row">
+                        <td><div class="skeleton-box" style="width: 24px;"></div></td>
+                        <td><div class="skeleton-box" style="width: 100px;"></div></td>
+                        <td>
+                            <div class="skeleton-box" style="width: 150px; margin-bottom: 8px;"></div>
+                            <div class="skeleton-box" style="width: 100px; height: 12px;"></div>
+                        </td>
+                        <td><div class="skeleton-box" style="width: 80px;"></div></td>
+                        <td><div class="skeleton-box" style="width: 100px; margin-left: auto;"></div></td>
+                        <td><div class="skeleton-box" style="width: 70px; height: 26px; border-radius: 12px; margin: 0 auto;"></div></td>
+                        <td><div class="skeleton-box" style="width: 90px; margin: 0 auto;"></div></td>
+                    </tr>
+                `).join('');
+            }
+            if (tableContainer) {
+                tableContainer.style.opacity = '1';
+            }
+        }, 150);
+        
+        const footer = document.querySelector('.table-footer');
+        if (footer) {
+            footer.style.transition = 'opacity 0.25s ease-in-out';
+            footer.style.opacity = '0.5';
+        }
+
+        Promise.all([
+            fetch(url).then(response => response.text()),
+            new Promise(resolve => setTimeout(resolve, 400)) // Give time for fade-out and skeleton display
+        ])
+            .then(([html]) => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newTable = doc.querySelector('.table-responsive');
+                const currentTable = document.querySelector('.table-responsive');
+                
+                if (currentTable && newTable) {
+                    currentTable.style.opacity = '0';
+                    setTimeout(() => {
+                        currentTable.replaceWith(newTable);
+                        newTable.style.opacity = '0';
+                        setTimeout(() => {
+                            newTable.style.opacity = '1';
+                        }, 50);
+                    }, 200);
+                }
+
+                const newFooter = doc.querySelector('.table-footer');
+                const currentFooter = document.querySelector('.table-footer');
+                if (currentFooter) {
+                    if (newFooter) {
+                        currentFooter.replaceWith(newFooter);
+                    } else {
+                        currentFooter.remove();
+                    }
+                } else if (newFooter) {
+                    const cardBody = document.querySelector('.card-body-custom');
+                    if (cardBody) cardBody.appendChild(newFooter);
+                }
+
+                window.history.pushState({ path: url }, '', url);
+            })
+            .catch(error => {
+                console.error('Gagal mengambil data filter:', error);
+            })
+            .finally(() => {
+                setTimeout(() => {
+                    const finalFooter = document.querySelector('.table-footer');
+                    if (finalFooter) finalFooter.style.opacity = '1';
+                }, 300);
+            });
+    }
+
+    // Input keyboard (Search) dengan debounce 300ms agar server tidak terlalu sering direquest
+    searchInput.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            performFilter();
+        }, 300);
+    });
+
+    // Pilihan dropdown (Status) langsung reload real-time
+    statusSelect.addEventListener('change', function () {
+        performFilter();
+    });
+
+    // Mencegah submit halaman penuh ketika menekan enter di input search
+    filterForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        performFilter();
+    });
+
+    // Intersepsi paginasi agar halaman tidak reload penuh (menggunakan AJAX)
+    document.addEventListener('click', function (e) {
+        const pageLink = e.target.closest('.pagination .page-link');
+        if (pageLink) {
+            const pageItem = pageLink.closest('.page-item');
+            if (pageItem && !pageItem.classList.contains('disabled')) {
+                const href = pageLink.getAttribute('href');
+                if (href && href !== '#') {
+                    e.preventDefault();
+                    performFilter(href);
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
